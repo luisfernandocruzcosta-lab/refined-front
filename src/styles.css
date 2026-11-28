@@ -469,3 +469,39 @@
  .storefront .hero-caption { margin-top:5px; }
 }
 @media(prefers-reduced-motion:reduce) { .cinema-divider span {animation:none;} .cinema-beam {display:none;} }
+
+/* Responsive storefront audit: keep content visible and navigation usable. */
+.storefront { overflow-x:clip; }
+.storefront #catalogo { scroll-margin-top:90px; }
+.storefront .hero-actions a:focus-visible,.storefront .nav-link:focus-visible,.storefront .product-contact:focus-visible { outline:2px solid #e9baff; outline-offset:4px; }
+.storefront .catalog-product { height:100%; display:flex; flex-direction:column; }
+.storefront .product-info { display:flex; flex-direction:column; flex:1; }
+.storefront .product-contact { margin-top:auto; }
+.storefront .product-prices { margin-bottom:16px; }
+.storefront .product-image-button { flex-shrink:0; }
+.storefront .hero-accent { background-image:linear-gradient(110deg,#b24dff,#d999ff 55%,#9571ff); }
+.storefront .hero-scroll-sequence { height:calc(max(610px,min(680px,100svh - 94px)) + 24svh); }
+@media(max-width:639px) {
+ .storefront .hero-scroll-sequence { height:auto; }
+ .storefront .hero-title { font-size:clamp(31px,8.8vw,43px); }
+ .storefront .hero-picture { height:clamp(220px,70vw,320px); }
+ .storefront .hero-phone-reveal { will-change:transform; }
+ .storefront .cinema-beam { display:none; }
+ .storefront .hero-orbit { filter:none; box-shadow:0 0 20px #9b29f128; }
+ .storefront .catalog-toolbar { display:flex; flex-direction:column; align-items:stretch; }
+ .storefront .catalog-search { width:100%; min-height:48px; }
+ .storefront .catalog-search input { font-size:16px; min-width:0; }
+ .storefront .category-list { width:100%; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:thin; padding-bottom:7px; }
+ .storefront .category-list > button { flex-shrink:0; min-height:44px; }
+ .storefront .catalog-arrows { align-self:flex-end; }
+ .storefront .product-grid { scroll-padding-inline:0; }
+ .storefront .product-slot { flex-basis:87%; }
+ .storefront .product-slot:only-child { flex-basis:100%; }
+ .storefront .product-info { padding:18px; }
+ .storefront .product-contact { min-height:48px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .storefront .hero-scroll-sequence { height:auto; }
+ .storefront .hero-copy { opacity:1!important; transform:none!important; }
+ .storefront .hero-picture,.storefront .hero-phone-reveal { transform:none!important; }
+}
