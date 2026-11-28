@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowUpRight, ArrowRight, ChevronLeft, ChevronRight, Instagram, Menu, X, Plus, Smartphone, Search, ArrowDown } from "lucide-react";
 import heroImage from "../assets/iphone-15-hero.webp";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [
+  head: () => ({ links: [{ rel: "canonical", href: "https://drummondshop.vercel.app/" }], meta: [
     { title: "Drummondshop — Smartphones e acessórios" },
     { name: "description", content: "Encontre seu próximo smartphone na Drummondshop. Os melhores modelos, acessórios e tecnologia em um só lugar. Atendimento pelo Instagram @drummondshop." },
     { property: "og:title", content: "Drummondshop — Tecnologia que eleva sua experiência" },
@@ -33,7 +33,7 @@ function InstagramLink({ children, quiet = false, className = "" }: { children: 
 }
 
 function Index() {
-  const products = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
+  const products = useQuery({ queryKey: ["products"], queryFn: fetchProducts, staleTime: 60_000, retry: 1 });
   const [category, setCategory] = useState("Todos");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,11 +60,13 @@ function Index() {
   const copyOpacity = useTransform(progress, [0, 0.55, 1], [1, 1, 0.55]);
   const copyY = useTransform(progress, [0, 1], [0, -45]);
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const words = normalize(search.trim()).split(/\s+/).filter(Boolean);
-  const visible = filterCatalog(products.data ?? [], category).filter(product => {
-    const text = normalize([product.name, product.brand, product.detail, product.condition].filter(Boolean).join(" "));
-    return words.every(word => text.includes(word));
-  });
+  const visible = useMemo(() => {
+    const words = normalize(search.trim()).split(/\s+/).filter(Boolean);
+    return filterCatalog(products.data ?? [], category).filter(product => {
+      const text = normalize([product.name, product.brand, product.detail, product.condition].filter(Boolean).join(" "));
+      return words.every(word => text.includes(word));
+    });
+  }, [products.data, category, search]);
   function choose(value: string) {
     setCategory(value);
     setMenuOpen(false);
@@ -100,7 +102,7 @@ function Index() {
       <motion.div className="hero-picture" style={{ y: reduced ? 0 : phoneY, scale: reduced ? 1 : phoneScale, rotate: reduced ? 0 : phoneRotate, x: reduced ? 0 : phoneX }}>
         <motion.div className="depth-panel depth-left" aria-hidden="true" style={{ x: reduced ? 0 : panelSpreadLeft, rotateY: reduced ? 0 : panelTilt }}><span>01 / MOBILE</span><Smartphone size={34} strokeWidth={1}/><b>SMARTPHONES</b></motion.div>
         <motion.div className="depth-panel depth-right" aria-hidden="true" style={{ x: reduced ? 0 : panelSpread, rotateY: reduced ? 0 : panelTilt }}><span>02 / TECH</span><Plus size={34} strokeWidth={1}/><b>ACESSÓRIOS</b></motion.div>
-        <motion.div className="hero-phone-reveal" style={{ y: reduced ? 0 : mobileStageY, scale: reduced ? 1 : sceneZoom, rotateY: reduced ? 0 : sceneTilt }} initial={reduced ? false : { opacity: 0, rotateX: 12, clipPath: "inset(12% 0 0 0)" }} animate={{ opacity: 1, rotateX: 0, clipPath: "inset(0% 0 0 0)" }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}>
+        <motion.div className="hero-phone-reveal" style={{ y: reduced ? 0 : mobileStageY, scale: reduced ? 1 : sceneZoom, rotateY: reduced ? 0 : sceneTilt }} initial={reduced ? false : { opacity: 0, rotateX: 12, clipPath: "inset(12% 0 0 0)" }} animate={{ opacity: 1, rotateX: 0, clipPath: "inset(0% 0 0 0)" }} transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}>
         <img src={heroImage} width={1193} height={1400} fetchPriority="high" alt="Smartphones vistos de frente e de costas" className="hero-device" />
         </motion.div>
       </motion.div>
@@ -111,7 +113,7 @@ function Index() {
           <motion.span className="hero-line hero-accent" initial={reduced ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, delay: .12 }}>eleva sua experiência.</motion.span>
         </h1>
         <motion.p className="hero-subtitle" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6, delay: .24 }}>Seu próximo smartphone está aqui. Encontre os melhores modelos e acessórios em um só lugar.</motion.p>
-        <motion.div className="hero-actions" initial={reduced ? false : { opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.68 }}>
+        <motion.div className="hero-actions" initial={reduced ? false : { opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.25 }}>
           <Button asChild variant="premium"><a href="#catalogo">Explorar produtos <ArrowRight /></a></Button>
           <InstagramLink quiet>Instagram <ArrowUpRight /></InstagramLink>
         </motion.div>
@@ -146,7 +148,7 @@ function Index() {
               </Button>
               <div className="product-info"><p className="product-brand">{product.brand}</p><h3><Button variant="link" className="product-name" onClick={() => setSelected(product)}>{product.name}</Button></h3><p className="product-detail">{[product.detail, product.condition].filter(Boolean).join(" · ")}</p>
                 <div className="product-prices"><span>{formatPrice(Number(product.price))}</span>{product.old_price !== null && Number(product.old_price) > Number(product.price) && <><del>{formatPrice(Number(product.old_price))}</del><span className="product-saving">Economize {formatPrice(Number(product.old_price) - Number(product.price))}</span></>}</div>
-                <InstagramLink quiet className="product-contact">Tenho interesse <ArrowUpRight /></InstagramLink>
+                <InstagramLink quiet className="product-contact">{product.tag === "Vendido" ? "Consultar similares" : product.tag === "Reservado" ? "Consultar disponibilidade" : "Tenho interesse"} <ArrowUpRight /></InstagramLink>
               </div>
             </article></Reveal>)}
           </motion.div>}
@@ -161,7 +163,7 @@ function Index() {
     <Button asChild variant="quiet" size="icon" className="instagram-fab"><a aria-label="Conversar com a Drummondshop no Instagram" title="Fale pelo Instagram" href={INSTAGRAM_URL} target="_blank" rel="noreferrer"><Instagram /></a></Button>
 
     <Dialog open={selected !== null} onOpenChange={open => { if (!open) setSelected(null); }}><DialogContent className="product-dialog">
-      {selected && <><div className="detail-photo">{selected.imageUrl ? <img src={selected.imageUrl} alt={selected.name} width={800} height={800} /> : <Smartphone size={72} strokeWidth={1} />}</div><div className="detail-copy"><p className="section-label">{selected.brand}</p><DialogTitle className="mt-3 font-display text-2xl leading-tight sm:text-3xl">{selected.name}</DialogTitle><DialogDescription className="mt-3">{[selected.detail, selected.condition].filter(Boolean).join(" · ")}</DialogDescription>{selected.tag && <p className="mt-3 text-sm text-primary">{selected.tag}</p>}<div className="product-prices mt-5"><span>{formatPrice(Number(selected.price))}</span>{selected.old_price !== null && selected.old_price > 0 && <del>{formatPrice(Number(selected.old_price))}</del>}</div>{selected.description && <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{selected.description}</p>}<InstagramLink className="mt-7 w-full">Consultar disponibilidade <ArrowUpRight /></InstagramLink></div></>}
+      {selected && <><div className="detail-photo">{selected.imageUrl ? <img src={selected.imageUrl} alt={selected.name} width={800} height={800} /> : <Smartphone size={72} strokeWidth={1} />}</div><div className="detail-copy"><p className="section-label">{selected.brand}</p><DialogTitle className="mt-3 font-display text-2xl leading-tight sm:text-3xl">{selected.name}</DialogTitle><DialogDescription className="mt-3">{[selected.detail, selected.condition].filter(Boolean).join(" · ")}</DialogDescription>{selected.tag && <p className="mt-3 text-sm text-primary">{selected.tag}</p>}<div className="product-prices mt-5"><span>{formatPrice(Number(selected.price))}</span>{selected.old_price !== null && Number(selected.old_price) > Number(selected.price) && <del>{formatPrice(Number(selected.old_price))}</del>}</div>{selected.description && <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{selected.description}</p>}<InstagramLink className="mt-7 w-full">Consultar disponibilidade <ArrowUpRight /></InstagramLink></div></>}
     </DialogContent></Dialog>
   </main>;
 }
