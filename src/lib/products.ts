@@ -21,14 +21,14 @@ export type Product = {
 };
 
 export function formatPrice(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export async function fetchProducts(): Promise<Product[]> {
   const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: false });
   if (error) throw error;
   const rows = (data ?? []) as unknown as Product[];
-  const paths = rows.map((r) => r.image_path).filter((p): p is string => !!p);
+  const paths = [...new Set(rows.map((r) => r.image_path).filter((p): p is string => !!p))];
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("product-images").createSignedUrls(paths, 60 * 60 * 24);
     const map = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
